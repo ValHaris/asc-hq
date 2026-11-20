@@ -17,10 +17,10 @@ TerrainType {
    } few_snow
    much_snow { 
       UseGFXpics = false
-      Picture = trr_water_green_deep.png gfx_packice_blue_dw.png
+      Picture = trr_water_green_deep.png gfx_winterwater_ms.png
    } much_snow
    snow_and_ice {
       UseGFXpics = false
-      Picture = trr_water_green_deep.png gfx_ice90_blue_dw.png
+      Picture = trr_water_green_deep.png gfx_packice_blue_dw.png
    } snow_and_ice
 } TerrainType
