@@ -49,7 +49,9 @@ class AStar3D {
 
        struct hash_MapCoordinate3D {
           size_t operator()(const MapCoordinate3D &h) const{
-             return h.x ^ (h.y << 12) ^ (h.getNumericalHeight() << 24);
+             // Shift as unsigned: left-shifting a negative coordinate (e.g. -1) is undefined
+             // behavior. Converting back to int keeps the hash values unchanged.
+             return int(unsigned(h.x) ^ (unsigned(h.y) << 12) ^ (unsigned(h.getNumericalHeight()) << 24));
           }
        };
 
