@@ -755,6 +755,17 @@ install(TARGETS asc asc_mapedit asc_pbpedit
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
+if(NOT WIN32)
+  install(FILES
+    doc/manpages/asc.6
+    doc/manpages/asc_demount.6
+    doc/manpages/asc_mount.6
+    doc/manpages/asc_mapedit.6
+    doc/manpages/asc_weaponguide.6
+    DESTINATION ${CMAKE_INSTALL_MANDIR}/man6
+  )
+endif()
+
 if(WIN32 AND CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS)
   install(PROGRAMS ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}
     DESTINATION ${CMAKE_INSTALL_BINDIR}
