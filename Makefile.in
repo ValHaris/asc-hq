@@ -957,7 +957,7 @@ uninstall-am: uninstall-pkgdataDATA
 .PRECIOUS: Makefile
 
 
-.PHONY: htmldoc installer tarball pbpinstaller unitguide cvstag SWIG
+.PHONY: htmldoc installer tarball pbpinstaller unitguide cvstag SWIG gittag gitpbptag
 
 htmldoc:
 	cd source && make htmldoc
@@ -980,11 +980,11 @@ SWIG:
 thoroughcheck:
 	cd unittester && ./unittester --valgrind
 
-hgtag:
-	hg tag ASC`scripts/getversion source/strtmesg.cpp | sed s/\\\\./-/g`
+gittag:
+	git tag ASC`scripts/getversion source/strtmesg.cpp | sed s/\\\\./-/g`
 
-hgpbptag:
-	hg tag -f PBP ASC`scripts/getversion source/strtmesg.cpp | sed s/\\\\./-/g`
+gitpbptag:
+	git tag -f PBP ASC`scripts/getversion source/strtmesg.cpp | sed s/\\\\./-/g`
 
 dist-hook:
 	rm -rf `find $(distdir) -name CVS -o -name "*.ascdat" -o -name asc2_dlg.zip -o -name "*~" -o -name .cvsignore -o -name ".#*"`

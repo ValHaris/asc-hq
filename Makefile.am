@@ -4,7 +4,7 @@ SUBDIRS 		= source data doc installer unittester @extradatadir@
 EXTRA_DIST 		= asc.kdevelop AUTHORS COPYING ChangeLog INSTALL README TODO asc.lsm bootstrap asc.suse.spec mac_configure
 AUTOMAKE_OPTIONS 	= foreign
 
-.PHONY: htmldoc installer tarball pbpinstaller unitguide cvstag SWIG
+.PHONY: htmldoc installer tarball pbpinstaller unitguide cvstag SWIG gittag gitpbptag
 
 pkgdata_DATA 		= @PACKAGE@.appdata.xml
 pkgdatadir 		= $(datadir)/appdata/
@@ -31,11 +31,11 @@ SWIG:
 thoroughcheck:
 	cd unittester && ./unittester --valgrind
 
-hgtag:
-	hg tag ASC`scripts/getversion source/strtmesg.cpp | sed s/\\\\./-/g`
+gittag:
+	git tag ASC`scripts/getversion source/strtmesg.cpp | sed s/\\\\./-/g`
 
-hgpbptag:
-	hg tag -f PBP ASC`scripts/getversion source/strtmesg.cpp | sed s/\\\\./-/g`
+gitpbptag:
+	git tag -f PBP ASC`scripts/getversion source/strtmesg.cpp | sed s/\\\\./-/g`
 
 dist-hook:
 	rm -rf `find $(distdir) -name CVS -o -name "*.ascdat" -o -name asc2_dlg.zip -o -name "*~" -o -name .cvsignore -o -name ".#*"`
