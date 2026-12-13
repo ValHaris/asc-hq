@@ -1,31 +1,16 @@
-; example2.nsi
-;
-; This script is based on example1.nsi, but it remember the directory, 
-; has uninstall support and (optionally) installs start menu shortcuts.
-;
-; It will install example2.nsi into a directory that the user selects,
+Unicode true
 
-;--------------------------------
-
-; The name of the installer
 Name "Advanced Strategic Command @asc_version@"
-
-; The file to write
 OutFile "ASC-@asc_version@-Install.exe"
-
-; The default installation directory
-InstallDir $PROGRAMFILES\ASC
-
-; Registry key to check for directory (so if you install again, it will 
-; overwrite the old one automatically)
+InstallDir "$PROGRAMFILES\ASC"
 InstallDirRegKey HKLM "Software\Advanced Strategic Command" "Orig_Install_Dir"
+
+RequestExecutionLevel admin
+ManifestDPIAware true
+SetCompressor /SOLID lzma
 
 !include "LogicLib.nsh"
 !include "Sections.nsh"
-
-;--------------------------------
-
-; Pages
 
 Page license
 Page components
@@ -35,216 +20,186 @@ Page instfiles
 UninstPage uninstConfirm
 UninstPage instfiles
 
-;--------------------------------
-
-LicenseData licdata.txt
+LicenseData "licdata.txt"
 
 Icon "../source/win32/msvc/ASC/icon2.ico"
 UninstallIcon "../source/win32/msvc/ASC/icon2.ico"
 
-; The stuff to install
-Section "ASC main program (required)"
-
+Section "ASC main program (required)" Main
   SectionIn RO
-  
-  ; Set output path to the installation directory.
-  SetOutPath $INSTDIR
-  
- 
-  ; Executables
+
+  SetOutPath "$INSTDIR"
+  SetOverwrite on
+
   File "@inst_win32_build_dir@/ASC2.exe"
   File "@inst_win32_build_dir@/mapeditor2.exe"
-  
-  ; DLLs
-  File "@inst_win32_DLL_dir@/dbghelp.dll"
-  File "@inst_win32_DLL_dir@/jpeg.dll"
-  File "@inst_win32_DLL_dir@/msvcp90.dll"
-  File "@inst_win32_DLL_dir@/msvcr90.dll"
-  File "@inst_win32_DLL_dir@/ogg.dll"
-  File "@inst_win32_DLL_dir@/SDL_mixer.dll"
-  File "@inst_win32_DLL_dir@/smpeg.dll"
-  File "@inst_win32_DLL_dir@/zlib1.dll"
-  File "@inst_win32_DLL_dir@/libexpat.dll"
-  File "@inst_win32_DLL_dir@/libpng13.dll"
-  File "@inst_win32_DLL_dir@/libpng12-0.dll"
-  File "@inst_win32_DLL_dir@/libtiff-3.dll"
-  File "@inst_win32_DLL_dir@/sdl.dll"
-  File "@inst_win32_DLL_dir@/README-SDL.txt"
-  File "@inst_win32_DLL_dir@/vorbis.dll"
-  File "@inst_win32_DLL_dir@/libFLAC.dll"
-  File "@inst_win32_DLL_dir@/SDL_image.dll"
-  File "@inst_win32_DLL_dir@/sdl_sound.dll"
-  File "@inst_win32_DLL_dir@/sigc-vc90-2_0.dll"
-  File "@inst_win32_DLL_dir@/vorbisfile.dll"
-  File "@inst_win32_DLL_dir@/libmikmod-2.dll"
-  File "@inst_win32_DLL_dir@/libcurl.dll"
-  File "@inst_win32_DLL_dir@/libeay32.dll" 
-  File "@inst_win32_DLL_dir@/ssleay32.dll"
-  File "@inst_win32_DLL_dir@/xvidcore.dll"
-  File "@inst_win32_DLL_dir@/Microsoft.VC90.CRT.manifest"
-
-
-  ; Debug DLLs
-  ; File "@inst_win32_DLL_dir@/sdl_sound_d.dll"
-  ; File "@inst_win32_DLL_dir@/msvcr71d.dll"
-  ; File "@inst_win32_DLL_dir@/msvcp71d.dll"
-
-  ; Data Files
   File "../data/dialog/asc2_dlg.zip"
   File "../data/main.ascdat"
   File "../COPYING"
-
-  call registerASC
-  
 SectionEnd
 
 Section /o "USB Stick Mode" USB
-  SetOutPath $INSTDIR
+  SetOutPath "$INSTDIR"
   File "data/asc2.ini"
 SectionEnd
 
-
 Section "Music Download"
-   SetOutPath "$INSTDIR\music"
-   IfFileExists "$INSTDIR\music\frontiers.mp3" +6 0
-   IfFileExists "$INSTDIR\music\frontiers.ogg" +5 0
-   NSISdl::download http://www.asc-hq.org/music/frontiers.ogg frontiers.ogg
-   Pop $R0 ;Get the return value
-       StrCmp $R0 "success" +2
-          MessageBox MB_OK "Download failed: $R0"
-
-   IfFileExists "$INSTDIR\music\machine_wars.mp3" +6 0
-   IfFileExists "$INSTDIR\music\machine_wars.ogg" +5 0
-   NSISdl::download http://www.asc-hq.org/music/machine_wars.ogg machine_wars.ogg
-   Pop $R0 ;Get the return value
-       StrCmp $R0 "success" +2
-          MessageBox MB_OK "Download failed: $R0"
-
-   IfFileExists "$INSTDIR\music\time_to_strike.mp3" +6 0
-   IfFileExists "$INSTDIR\music\time_to_strike.ogg" +5 0
-   NSISdl::download http://www.asc-hq.org/music/time_to_strike.ogg time_to_strike.ogg
-   Pop $R0 ;Get the return value
-       StrCmp $R0 "success" +2
-          MessageBox MB_OK "Download failed: $R0"
+  SetOutPath "$INSTDIR\music"
+  Call DownloadFrontiersMusic
+  Call DownloadMachineWarsMusic
+  Call DownloadTimeToStrikeMusic
 SectionEnd
 
 Section "Tools"
-   SetOutPath "$INSTDIR\tools"
-   File "data/building-template.png"
-   File "data/hexfield.png"
-   File "@inst_win32_build_dir@/weaponguide.exe"
-   File "@inst_win32_build_dir@/demount.exe"
-   File "@inst_win32_build_dir@/mount.exe"
- ;  File "@inst_win32_build_dir@/makegfx.exe"
+  SetOutPath "$INSTDIR\tools"
+  File "data/building-template.png"
+  File "data/hexfield.png"
+  File "@inst_win32_build_dir@/weaponguide.exe"
+  File "@inst_win32_build_dir@/demount.exe"
+  File "@inst_win32_build_dir@/mount.exe"
 SectionEnd
 
-;--------------------------------
+Function DownloadFrontiersMusic
+  Call DownloadFrontiersMusicImpl
+FunctionEnd
 
-; Uninstaller
+Function DownloadFrontiersMusicImpl
+  IfFileExists "$INSTDIR\music\frontiers.mp3" done
+  IfFileExists "$INSTDIR\music\frontiers.ogg" done
+  NSISdl::download "https://www.asc-hq.org/music/frontiers.ogg" "$INSTDIR\music\frontiers.ogg"
+  Pop $R0
+  ${If} $R0 != "success"
+    MessageBox MB_OK "Frontiers music download failed: $R0"
+  ${EndIf}
+done:
+FunctionEnd
+
+Function DownloadMachineWarsMusic
+  IfFileExists "$INSTDIR\music\machine_wars.mp3" done
+  IfFileExists "$INSTDIR\music\machine_wars.ogg" done
+  NSISdl::download "https://www.asc-hq.org/music/machine_wars.ogg" "$INSTDIR\music\machine_wars.ogg"
+  Pop $R0
+  ${If} $R0 != "success"
+    MessageBox MB_OK "Machine Wars music download failed: $R0"
+  ${EndIf}
+done:
+FunctionEnd
+
+Function DownloadTimeToStrikeMusic
+  IfFileExists "$INSTDIR\music\time_to_strike.mp3" done
+  IfFileExists "$INSTDIR\music\time_to_strike.ogg" done
+  NSISdl::download "https://www.asc-hq.org/music/time_to_strike.ogg" "$INSTDIR\music\time_to_strike.ogg"
+  Pop $R0
+  ${If} $R0 != "success"
+    MessageBox MB_OK "Time to Strike music download failed: $R0"
+  ${EndIf}
+done:
+FunctionEnd
 
 Section "Uninstall"
-  
-  ; Remove registry keys
+  SetShellVarContext all
+
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command"
+  DeleteRegValue HKLM "Software\Advanced Strategic Command" "Orig_Install_Dir"
+  DeleteRegKey /ifempty HKLM "Software\Advanced Strategic Command"
 
-  ; Remove files and uninstaller
-  Delete $INSTDIR\*.exe
-  Delete $INSTDIR\*.dll
-  Delete $INSTDIR\*.ascdat
-  Delete $INSTDIR\*.cache
-  Delete $INSTDIR\*.gfx
-  Delete $INSTDIR\tools\*.exe
-  Delete $INSTDIR\tools\building-template.png 
-  Delete $INSTDIR\tools\hexfield.png 
-  Delete $INSTDIR\music\*.ogg
-  Delete $INSTDIR\asc2_dlg.zip
-  Delete $INSTDIR\README-SDL
-  Delete $INSTDIR\Microsoft.VC90.CRT.manifest
-  Delete $INSTDIR\README-SDL.txt"
-  Delete $INSTDIR\COPYING"
+  Delete "$INSTDIR\ASC2.exe"
+  Delete "$INSTDIR\mapeditor2.exe"
+  Delete "$INSTDIR\*.dll"
+  Delete "$INSTDIR\*.ascdat"
+  Delete "$INSTDIR\*.cache"
+  Delete "$INSTDIR\*.gfx"
+  Delete "$INSTDIR\asc2_dlg.zip"
+  Delete "$INSTDIR\README-SDL.txt"
+  Delete "$INSTDIR\Microsoft.VC90.CRT.manifest"
+  Delete "$INSTDIR\COPYING"
+  Delete "$INSTDIR\tools\*.exe"
+  Delete "$INSTDIR\tools\building-template.png"
+  Delete "$INSTDIR\tools\hexfield.png"
+  Delete "$INSTDIR\music\*.ogg"
+  Delete "$INSTDIR\music\*.mp3"
+  Delete "$INSTDIR\uninstall.exe"
 
-  Delete $DOCUMENTS\ASC\ASC2.cache
-  Delete $DOCUMENTS\ASC\progress.dat
+  SetShellVarContext current
+  Delete "$DOCUMENTS\ASC\ASC2.cache"
+  Delete "$DOCUMENTS\ASC\progress.dat"
+  RMDir "$DOCUMENTS\ASC"
 
-
-  ; Remove shortcuts, if any
-  Delete "$SMPROGRAMS\Advanced Strategic Command\*.*"
-
-  ; Remove directories used
+  SetShellVarContext all
+  Delete "$SMPROGRAMS\Advanced Strategic Command\Advanced Strategic Command.lnk"
+  Delete "$SMPROGRAMS\Advanced Strategic Command\Map Editor.lnk"
+  Delete "$SMPROGRAMS\Advanced Strategic Command\ASC Website.url"
+  Delete "$SMPROGRAMS\Advanced Strategic Command\ASC Forum.url"
+  Delete "$SMPROGRAMS\Advanced Strategic Command\More Maps.url"
   RMDir "$SMPROGRAMS\Advanced Strategic Command"
+
   RMDir "$INSTDIR\music"
   RMDir "$INSTDIR\tools"
   RMDir "$INSTDIR"
 
-
-!define Index "Line${__LINE__}"
+  !define Index "Line${__LINE__}"
   ReadRegStr $1 HKCR ".ascpbm" ""
-  StrCmp $1 "AdvancedStrategicCommand.PBEMfile" 0 "${Index}-NoOwn" ; only do this if we own it
+  ${If} $1 == "AdvancedStrategicCommand.PBEMfile"
     ReadRegStr $1 HKCR ".ascpbm" "backup_val"
-    StrCmp $1 "" 0 "${Index}-Restore" ; if backup="" then delete the whole key
+    ${If} $1 == ""
       DeleteRegKey HKCR ".ascpbm"
-    Goto "${Index}-NoOwn"
-"${Index}-Restore:"
-      WriteRegStr HKCR ".ascpbm" "" $1
+    ${Else}
+      WriteRegStr HKCR ".ascpbm" "" "$1"
       DeleteRegValue HKCR ".ascpbm" "backup_val"
-   
-    DeleteRegKey HKCR "AdvancedStrategicCommand.PBEMfile" ;Delete key with association settings
- 
-"${Index}-NoOwn:"
-!undef Index
-
+    ${EndIf}
+    DeleteRegKey HKCR "AdvancedStrategicCommand.PBEMfile"
+  ${EndIf}
+  !undef Index
 SectionEnd
 
 Function registerASC
   SectionGetFlags ${USB} $0
-  IntOp $0 $0 & 1
+  IntOp $0 $0 & ${SF_SELECTED}
   ${If} $0 == ${SF_SELECTED}
-      MessageBox MB_OK 'USB Mode selected, ASC will not be registered in Windows'
+    MessageBox MB_OK "USB Mode selected; ASC will not be registered in Windows."
   ${Else}
+    WriteRegStr HKLM "Software\Advanced Strategic Command" "Orig_Install_Dir" "$INSTDIR"
 
-      ; Write the installation path into the registry - not used any more, since we store in AppData
-      ; WriteRegStr HKLM "SOFTWARE\Advanced Strategic Command" "InstallDir2" "$INSTDIR"
-      
-      ; Write the uninstall keys for Windows
-      WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "DisplayName" "Advanced Strategic Command @asc_version@"
-      WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "UninstallString" '"$INSTDIR\uninstall.exe"'
-      WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "URLInfoAbout" '"http://www.asc-hq.org"'
-      WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "NoModify" 1
-      WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "NoRepair" 1
-      WriteUninstaller "uninstall.exe"
-      
-      ; start menu entries
-      
-      
-      CreateDirectory "$SMPROGRAMS\Advanced Strategic Command"
-      ClearErrors
-      CreateShortCut "$SMPROGRAMS\Advanced Strategic Command\Advanced Strategic Command.lnk" "$INSTDIR\asc2.exe" 
-      CreateShortCut "$SMPROGRAMS\Advanced Strategic Command\Map Editor.lnk" "$INSTDIR\mapeditor2.exe" 
-      WriteINIStr    "$SMPROGRAMS\Advanced Strategic Command\ASC Website.url" "InternetShortcut" "URL" "http://www.asc-hq.org/"
-      WriteINIStr    "$SMPROGRAMS\Advanced Strategic Command\ASC Forum.url" "InternetShortcut" "URL" "http://battle-planet.de/pbp/board/index.php"
-      WriteINIStr    "$SMPROGRAMS\Advanced Strategic Command\More Maps.url" "InternetShortcut" "URL" "http://battle-planet.de/pbp/board/viewforum.php?f=23"
-      
-      
-      ; add file association
-      
-      !define Index "Line${__LINE__}"
-      ReadRegStr $1 HKCR ".ascpbm" ""
-      StrCmp $1 "" "${Index}-NoBackup"
-         StrCmp $1 "AdvancedStrategicCommand.PBEMfile" "${Index}-NoBackup"
-         WriteRegStr HKCR ".ascpbm" "backup_val" $1
-      "${Index}-NoBackup:"
-      WriteRegStr HKCR ".ascpbm" "" "AdvancedStrategicCommand.PBEMfile"
-      ReadRegStr $0 HKCR "AdvancedStrategicCommand.PBEMfile" ""
-      StrCmp $0 "" 0 "${Index}-Skip"
-            WriteRegStr HKCR "AdvancedStrategicCommand.PBEMfile" "" "ASC Mail Game"
-            WriteRegStr HKCR "AdvancedStrategicCommand.PBEMfile\shell" "" "open"
-            WriteRegStr HKCR "AdvancedStrategicCommand.PBEMfile\DefaultIcon" "" "$INSTDIR\asc2.exe,0"
-      "${Index}-Skip:"
-      WriteRegStr HKCR "AdvancedStrategicCommand.PBEMfile\shell\open\command" "" '$INSTDIR\asc2.exe -l "%1"'
-      !undef Index
-  ${EndIf}  
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "DisplayName" "Advanced Strategic Command @asc_version@"
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "DisplayIcon" "$INSTDIR\ASC2.exe"
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "Publisher" "ASC-HQ"
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "DisplayVersion" "@asc_version@"
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "InstallLocation" "$INSTDIR"
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "UninstallString" '"$INSTDIR\uninstall.exe"'
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "URLInfoAbout" "https://www.asc-hq.org"
+    WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "NoModify" 1
+    WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "NoRepair" 1
+    WriteUninstaller "$INSTDIR\uninstall.exe"
 
+    SetShellVarContext all
+    CreateDirectory "$SMPROGRAMS\Advanced Strategic Command"
+    CreateShortCut "$SMPROGRAMS\Advanced Strategic Command\Advanced Strategic Command.lnk" "$INSTDIR\ASC2.exe"
+    CreateShortCut "$SMPROGRAMS\Advanced Strategic Command\Map Editor.lnk" "$INSTDIR\mapeditor2.exe"
+    WriteINIStr "$SMPROGRAMS\Advanced Strategic Command\ASC Website.url" "InternetShortcut" "URL" "https://www.asc-hq.org/"
+    WriteINIStr "$SMPROGRAMS\Advanced Strategic Command\ASC Forum.url" "InternetShortcut" "URL" "http://battle-planet.de/pbp/board/index.php"
+    WriteINIStr "$SMPROGRAMS\Advanced Strategic Command\More Maps.url" "InternetShortcut" "URL" "http://battle-planet.de/pbp/board/viewforum.php?f=23"
 
+    ReadRegStr $1 HKCR ".ascpbm" ""
+    ${If} $1 == ""
+      WriteRegStr HKCR ".ascpbm" "backup_val" ""
+    ${ElseIf} $1 != "AdvancedStrategicCommand.PBEMfile"
+      WriteRegStr HKCR ".ascpbm" "backup_val" "$1"
+    ${EndIf}
+    WriteRegStr HKCR ".ascpbm" "" "AdvancedStrategicCommand.PBEMfile"
+    ReadRegStr $0 HKCR "AdvancedStrategicCommand.PBEMfile" ""
+    ${If} $0 == ""
+      WriteRegStr HKCR "AdvancedStrategicCommand.PBEMfile" "" "ASC Mail Game"
+      WriteRegStr HKCR "AdvancedStrategicCommand.PBEMfile\shell" "" "open"
+      WriteRegStr HKCR "AdvancedStrategicCommand.PBEMfile\DefaultIcon" "" "$INSTDIR\ASC2.exe,0"
+    ${EndIf}
+    WriteRegStr HKCR "AdvancedStrategicCommand.PBEMfile\shell\open\command" "" '"$INSTDIR\ASC2.exe" -l "%1"'
+  ${EndIf}
+FunctionEnd
 
+Function .onInit
+  SetShellVarContext all
+FunctionEnd
 
+Function .onInstSuccess
+  Call registerASC
 FunctionEnd
