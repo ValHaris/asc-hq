@@ -143,7 +143,8 @@ am__depfiles_remade = ./$(DEPDIR)/actiontest.Plo \
 	./$(DEPDIR)/researchtest.Plo ./$(DEPDIR)/streamencoding.Plo \
 	./$(DEPDIR)/testversionidentifier.Plo \
 	./$(DEPDIR)/transfercontroltest.Plo \
-	./$(DEPDIR)/unittestutil.Plo ./$(DEPDIR)/viewtest.Plo
+	./$(DEPDIR)/undoresourcetest.Plo ./$(DEPDIR)/unittestutil.Plo \
+	./$(DEPDIR)/viewtest.Plo
 am__mv = mv -f
 CXXCOMPILE = $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) \
 	$(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS)
@@ -454,6 +455,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/streamencoding.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/testversionidentifier.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/transfercontroltest.Plo@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/undoresourcetest.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/unittestutil.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/viewtest.Plo@am__quote@ # am--include-marker
 
@@ -633,6 +635,7 @@ distclean: distclean-am
 	-rm -f ./$(DEPDIR)/streamencoding.Plo
 	-rm -f ./$(DEPDIR)/testversionidentifier.Plo
 	-rm -f ./$(DEPDIR)/transfercontroltest.Plo
+	-rm -f ./$(DEPDIR)/undoresourcetest.Plo
 	-rm -f ./$(DEPDIR)/unittestutil.Plo
 	-rm -f ./$(DEPDIR)/viewtest.Plo
 	-rm -f Makefile
@@ -698,6 +701,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f ./$(DEPDIR)/streamencoding.Plo
 	-rm -f ./$(DEPDIR)/testversionidentifier.Plo
 	-rm -f ./$(DEPDIR)/transfercontroltest.Plo
+	-rm -f ./$(DEPDIR)/undoresourcetest.Plo
 	-rm -f ./$(DEPDIR)/unittestutil.Plo
 	-rm -f ./$(DEPDIR)/viewtest.Plo
 	-rm -f Makefile

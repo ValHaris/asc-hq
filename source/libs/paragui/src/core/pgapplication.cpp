@@ -1068,6 +1068,7 @@ void print(const SDL_MouseMotionEvent& event) {
 
 
 void print(const SDL_Event* event) {
+#ifdef DEBUG
 	switch ( event->type ) {
 	case SDL_WINDOWEVENT:
 		print(event->window);
@@ -1086,6 +1087,7 @@ void print(const SDL_Event* event) {
 		print(event->wheel);
 		break;
 	}
+#endif
 }
 
 bool PG_Application::PumpIntoEventQueue(const SDL_Event* event) {
