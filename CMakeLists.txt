@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.16)
 
 project(ASC VERSION 2.8.6.5 LANGUAGES C CXX)
 
+include(CTest)
+
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -421,6 +423,111 @@ target_link_libraries(asc PRIVATE
 # Windows-specific settings
 if(WIN32)
     set_target_properties(asc PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
+
+if(BUILD_TESTING)
+  find_program(ASC_ZIP_EXECUTABLE NAMES zip)
+  if(NOT ASC_ZIP_EXECUTABLE)
+    message(FATAL_ERROR "The zip program is required to prepare unit-test data")
+  endif()
+
+  file(GLOB_RECURSE ASC_TEST_DATA_FILES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/data/*"
+  )
+  list(FILTER ASC_TEST_DATA_FILES EXCLUDE REGEX "\\.ascdat$")
+  file(GLOB ASC_TEST_DIALOG_FILES CONFIGURE_DEPENDS
+    RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/data/dialog"
+    "${CMAKE_CURRENT_SOURCE_DIR}/data/dialog/asc/*.bmp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/data/dialog/asc/*.png"
+    "${CMAKE_CURRENT_SOURCE_DIR}/data/dialog/asc/*.ttf"
+  )
+  set(ASC_TEST_DIALOG_DEPENDS ${ASC_TEST_DIALOG_FILES})
+  list(TRANSFORM ASC_TEST_DIALOG_DEPENDS
+    PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/data/dialog/"
+  )
+
+  set(ASC_TEST_DATA_DIR "${CMAKE_CURRENT_BINARY_DIR}/test-data")
+  set(ASC_TEST_MAIN_DATA "${ASC_TEST_DATA_DIR}/main.ascdat")
+  set(ASC_TEST_DIALOG_DATA "${ASC_TEST_DATA_DIR}/asc2_dlg.zip")
+  add_custom_command(
+    OUTPUT "${ASC_TEST_MAIN_DATA}" "${ASC_TEST_DIALOG_DATA}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${ASC_TEST_DATA_DIR}"
+    COMMAND "${CMAKE_COMMAND}" -E chdir "${CMAKE_CURRENT_SOURCE_DIR}/data"
+      $<TARGET_FILE:asc_mount> "@files.txt" "${ASC_TEST_MAIN_DATA}"
+    COMMAND "${CMAKE_COMMAND}" -E chdir "${CMAKE_CURRENT_SOURCE_DIR}/data/dialog"
+      "${ASC_ZIP_EXECUTABLE}" -X -9 -r "${ASC_TEST_DIALOG_DATA}"
+      asc2_dlg.theme ${ASC_TEST_DIALOG_FILES}
+    DEPENDS
+      asc_mount
+      "${CMAKE_CURRENT_SOURCE_DIR}/data/files.txt"
+      ${ASC_TEST_DATA_FILES}
+      "${CMAKE_CURRENT_SOURCE_DIR}/data/dialog/asc2_dlg.theme"
+      ${ASC_TEST_DIALOG_DEPENDS}
+    VERBATIM
+  )
+  add_custom_target(asc_unittest_data DEPENDS
+    "${ASC_TEST_MAIN_DATA}"
+    "${ASC_TEST_DIALOG_DATA}"
+  )
+
+  file(GENERATE
+    OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/asc_unittest_config"
+    CONTENT "config {\n  SearchPathNum = 2\n  SearchPath0 = ${ASC_TEST_DATA_DIR}\n  SearchPath1 = ${CMAKE_CURRENT_SOURCE_DIR}/data/unittests\n} config\n"
+  )
+
+  file(GLOB ASC_UNITTEST_SOURCES CONFIGURE_DEPENDS
+    ${ASC_SRC_DIR}/unittests/*.cpp
+  )
+
+  add_executable(asc_unittester
+    ${COMMON_GAME_SOURCES}
+    ${ASC_EXTRA_SOURCES}
+    ${PARAGUI_SOURCES}
+    ${COMMON_SOURCES}
+    ${SDL_SOUND_INT_SRCS}
+    ${ASC_UNITTEST_SOURCES}
+    ${ASC_SRC_DIR}/network/simple_file_transfer.cpp
+    ${ASC_SRC_DIR}/network/pbem-server-dummy.cpp
+    ${ASC_SRC_DIR}/dialogs/ammotransferdialog.cpp
+    ${ASC_SRC_DIR}/dialogs/attackpanel.cpp
+    ${ASC_SRC_DIR}/dialogs/buildingtypeselector.cpp
+    ${ASC_SRC_DIR}/dialogs/cargodialog.cpp
+    ${ASC_SRC_DIR}/dialogs/choosetech.cpp
+    ${ASC_SRC_DIR}/dialogs/internalAmmoTransferDialog.cpp
+    ${ASC_SRC_DIR}/dialogs/unitnaming.cpp
+    ${ASC_SRC_DIR}/dialogs/vehicleproductionselection.cpp
+  )
+  add_dependencies(asc_unittester asc_unittest_data)
+
+  target_compile_definitions(asc_unittester PRIVATE ${ASC_COMMON_DEFS})
+  target_include_directories(asc_unittester PRIVATE
+    ${ASC_SRC_DIR}
+    ${ASC_PARAGUI_INCLUDE}
+    ${ASC_LOKI_INCLUDE}
+  )
+  target_link_libraries(asc_unittester PRIVATE
+    ${SDL2_LIBRARIES}
+    ${SDL2IMAGE_LIBRARIES}
+    ${SDL2MIXER_LIBRARIES}
+    ${SIGC_LIBRARIES}
+    Freetype::Freetype
+    ${LUA_LIBRARIES}
+    Boost::regex
+    Boost::filesystem
+    Boost::system
+    ${ASC_EXPAT_TARGET}
+    PNG::PNG
+    ${PHYSFS_LIBRARIES}
+    BZip2::BZip2
+    $<TARGET_NAME_IF_EXISTS:SDL2::SDL2main>
+  )
+
+  add_test(NAME asc_unittests
+    COMMAND asc_unittester -c "${CMAKE_CURRENT_BINARY_DIR}/asc_unittest_config"
+  )
+  set_tests_properties(asc_unittests PROPERTIES
+    WORKING_DIRECTORY "${ASC_TEST_DATA_DIR}"
+  )
 endif()
 
 # Map editor (optional)
