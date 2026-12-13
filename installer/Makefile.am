@@ -1,9 +1,15 @@
 CLEANFILES = *.exe *.tar.bz2 licdata.txt
 
-installer: 
-	svn update @inst_win32_build_dir@
+installer: music/frontiers.ogg music/machine_wars.ogg music/time_to_strike.ogg
+#	svn update @inst_win32_build_dir@
 	cat $(abs_top_srcdir)/COPYING | unix2dos > licdata.txt
 	makensis asc.nsi
+
+music/%.ogg:
+	mkdir -p music
+	@trap 'rm -f "$@.tmp"' 0; \
+		curl --fail --location --output "$@.tmp" "https://www.asc-hq.org/$@" && \
+		mv "$@.tmp" "$@"
 
 tarball:
 	echo "ASC version is: $(asc_version) "

@@ -46,6 +46,7 @@ source/win32/msvc/**/*.dep
 source/libs/loki-0.1.6/**/*.dep
 source/win32/msvc/Release/**/*.zip
 installer/asc.nsi
+/installer/music/
 unittester/unittest-data/asc2.cache
 unittester/unittest-data/asc2_dlg.zip
 asc-full-*.zip

@@ -33,6 +33,7 @@ Section "ASC main program (required)" Main
 
   File "@inst_win32_build_dir@/ASC2.exe"
   File "@inst_win32_build_dir@/mapeditor2.exe"
+  File "@inst_win32_build_dir@/pbpeditor2.exe"
   File "../data/dialog/asc2_dlg.zip"
   File "../data/main.ascdat"
   File "../COPYING"
@@ -43,58 +44,29 @@ Section /o "USB Stick Mode" USB
   File "data/asc2.ini"
 SectionEnd
 
-Section "Music Download"
+Section "Music"
   SetOutPath "$INSTDIR\music"
-  Call DownloadFrontiersMusic
-  Call DownloadMachineWarsMusic
-  Call DownloadTimeToStrikeMusic
+  IfFileExists "$INSTDIR\music\frontiers.mp3" frontiers_done
+  IfFileExists "$INSTDIR\music\frontiers.ogg" frontiers_done
+  File "music/frontiers.ogg"
+frontiers_done:
+  IfFileExists "$INSTDIR\music\machine_wars.mp3" machine_wars_done
+  IfFileExists "$INSTDIR\music\machine_wars.ogg" machine_wars_done
+  File "music/machine_wars.ogg"
+machine_wars_done:
+  IfFileExists "$INSTDIR\music\time_to_strike.mp3" time_to_strike_done
+  IfFileExists "$INSTDIR\music\time_to_strike.ogg" time_to_strike_done
+  File "music/time_to_strike.ogg"
+time_to_strike_done:
 SectionEnd
 
 Section "Tools"
   SetOutPath "$INSTDIR\tools"
   File "data/building-template.png"
   File "data/hexfield.png"
-  File "@inst_win32_build_dir@/weaponguide.exe"
-  File "@inst_win32_build_dir@/demount.exe"
-  File "@inst_win32_build_dir@/mount.exe"
+  File "@inst_win32_build_dir@/asc_demount.exe"
+  File "@inst_win32_build_dir@/asc_mount.exe"
 SectionEnd
-
-Function DownloadFrontiersMusic
-  Call DownloadFrontiersMusicImpl
-FunctionEnd
-
-Function DownloadFrontiersMusicImpl
-  IfFileExists "$INSTDIR\music\frontiers.mp3" done
-  IfFileExists "$INSTDIR\music\frontiers.ogg" done
-  NSISdl::download "https://www.asc-hq.org/music/frontiers.ogg" "$INSTDIR\music\frontiers.ogg"
-  Pop $R0
-  ${If} $R0 != "success"
-    MessageBox MB_OK "Frontiers music download failed: $R0"
-  ${EndIf}
-done:
-FunctionEnd
-
-Function DownloadMachineWarsMusic
-  IfFileExists "$INSTDIR\music\machine_wars.mp3" done
-  IfFileExists "$INSTDIR\music\machine_wars.ogg" done
-  NSISdl::download "https://www.asc-hq.org/music/machine_wars.ogg" "$INSTDIR\music\machine_wars.ogg"
-  Pop $R0
-  ${If} $R0 != "success"
-    MessageBox MB_OK "Machine Wars music download failed: $R0"
-  ${EndIf}
-done:
-FunctionEnd
-
-Function DownloadTimeToStrikeMusic
-  IfFileExists "$INSTDIR\music\time_to_strike.mp3" done
-  IfFileExists "$INSTDIR\music\time_to_strike.ogg" done
-  NSISdl::download "https://www.asc-hq.org/music/time_to_strike.ogg" "$INSTDIR\music\time_to_strike.ogg"
-  Pop $R0
-  ${If} $R0 != "success"
-    MessageBox MB_OK "Time to Strike music download failed: $R0"
-  ${EndIf}
-done:
-FunctionEnd
 
 Section "Uninstall"
   SetShellVarContext all
@@ -105,6 +77,7 @@ Section "Uninstall"
 
   Delete "$INSTDIR\ASC2.exe"
   Delete "$INSTDIR\mapeditor2.exe"
+  Delete "$INSTDIR\pbpeditor2.exe"
   Delete "$INSTDIR\*.dll"
   Delete "$INSTDIR\*.ascdat"
   Delete "$INSTDIR\*.cache"

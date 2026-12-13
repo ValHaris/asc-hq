@@ -51,6 +51,10 @@ Total pain in the a**
 
 check this [short description](doc/compile-win32.md)
 
+Building the Windows installer requires NSIS and `curl`. The installer build
+downloads missing music tracks into `installer/music` and bundles them for
+offline installation. Existing tracks are reused.
+
 ### Archive utilities
 
 The CMake build provides the `asc_mount` and `asc_demount` archive utilities.
