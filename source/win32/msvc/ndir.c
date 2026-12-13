@@ -24,6 +24,7 @@
 #include <io.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <string.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -47,7 +48,7 @@ opendir (const char *name)
   struct _dircontents *dp;
   char name_buf[_MAX_PATH + 1];
   char *slash = "";
-  long hFile;
+  intptr_t hFile;
 
   if (!name)
     name = "";

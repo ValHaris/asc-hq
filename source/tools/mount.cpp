@@ -35,6 +35,7 @@
 
 /* this could be eliminated by a @OS_TYPE@ include in Makefile.am */
 #ifdef _WIN32_
+#  include <io.h>
 #  include "../win32/fileio.h"
 #else
 #  ifdef _UNIX_

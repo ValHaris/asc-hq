@@ -19,7 +19,7 @@ http://battle-planet.de/pbp/main/news.php?forum
 
 ## Variants of ASC
 
-### ASC 2.6
+### ASC 2.6/2.7
 
 ASC 2.6 (on Git ` master` branch) is the traditional game engine, for which the campaigns have been designed. This is the best single-player experience available, and the version that is published on SourceForge.
 
@@ -45,9 +45,14 @@ Straight forward:
     
 `configure` will check for required libraries, which you may need to install. The scripts `scripts/getUbuntuPackages` and `scripts/getFedoraPackages` will install the required libraries with a single command, but may not be up to date. 
 
-
 ### Windows
 
 Total pain in the a**
 
 check this [short description](doc/compile-win32.md)
+
+### Archive utilities
+
+The CMake build provides the `asc_mount` and `asc_demount` archive utilities.
+Build them with `cmake --build <build-dir> --target asc_mount asc_demount`;
+they are installed alongside the other executables.

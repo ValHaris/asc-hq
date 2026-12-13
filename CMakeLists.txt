@@ -607,6 +607,43 @@ else()
   set_target_properties(asc_pbpedit PROPERTIES OUTPUT_NAME "asc_pbpedit")
 endif()
 
+# Archive utilities
+set(ASC_ARCHIVE_TOOL_SOURCES
+  ${ASC_SRC_DIR}/basestrm.cpp
+  ${ASC_SRC_DIR}/simplestream.cpp
+  ${ASC_SRC_DIR}/misc.cpp
+  ${ASC_SRC_DIR}/ascstring.cpp
+  ${ASC_SRC_DIR}/strtmesg.cpp
+  ${ASC_SRC_DIR}/stringtokenizer.cpp
+  ${ASC_SRC_DIR}/tools/lib/errorout.cpp
+)
+
+foreach(tool mount demount)
+  add_executable(asc_${tool} ${ASC_SRC_DIR}/tools/${tool}.cpp ${ASC_ARCHIVE_TOOL_SOURCES})
+  target_compile_definitions(asc_${tool} PRIVATE converter)
+  target_link_libraries(asc_${tool} PRIVATE
+    ${SDL2_LIBRARIES}
+    ${SIGC_LIBRARIES}
+    BZip2::BZip2
+    Boost::filesystem
+    Boost::system)
+  if(WIN32)
+    target_include_directories(asc_${tool} PRIVATE ${ASC_SRC_DIR}/libs/getopt)
+    target_sources(asc_${tool} PRIVATE
+      ${ASC_SRC_DIR}/libs/getopt/getopt.c
+      ${ASC_SRC_DIR}/libs/getopt/getopt1.c)
+  else()
+    target_compile_definitions(asc_${tool} PRIVATE HAVE_DIRENT_H=1)
+  endif()
+endforeach()
+
+if(MSVC)
+  target_include_directories(asc_mount PRIVATE ${ASC_SRC_DIR}/win32/msvc)
+  target_sources(asc_mount PRIVATE ${ASC_SRC_DIR}/win32/msvc/ndir.c)
+endif()
+
+install(TARGETS asc_mount asc_demount RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
 install(TARGETS asc asc_mapedit asc_pbpedit
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
