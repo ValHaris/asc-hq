@@ -2,17 +2,24 @@ Unicode true
 
 Name "Advanced Strategic Command @asc_version@"
 OutFile "ASC-@asc_version@-Install.exe"
-InstallDir "$PROGRAMFILES\ASC"
-InstallDirRegKey HKLM "Software\Advanced Strategic Command" "Orig_Install_Dir"
+InstallDir "$LOCALAPPDATA\Programs\ASC"
 
-RequestExecutionLevel admin
+RequestExecutionLevel user
 ManifestDPIAware true
 SetCompressor /SOLID lzma
 
 !include "LogicLib.nsh"
 !include "Sections.nsh"
+!include "FileFunc.nsh"
+!include "nsDialogs.nsh"
+
+Var InstallMode
+Var ModeDialog
+Var CurrentUserRadio
+Var AllUsersRadio
 
 Page license
+Page custom InstallModePage InstallModePageLeave
 Page components
 Page directory
 Page instfiles
@@ -24,6 +31,61 @@ LicenseData "licdata.txt"
 
 Icon "../source/win32/msvc/ASC/icon2.ico"
 UninstallIcon "../source/win32/msvc/ASC/icon2.ico"
+
+!macro WriteASCRegistration ROOT
+  WriteRegStr ${ROOT} "Software\Advanced Strategic Command" "Orig_Install_Dir" "$INSTDIR"
+
+  WriteRegStr ${ROOT} "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "DisplayName" "Advanced Strategic Command @asc_version@"
+  WriteRegStr ${ROOT} "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "DisplayIcon" "$INSTDIR\ASC2.exe"
+  WriteRegStr ${ROOT} "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "Publisher" "ASC-HQ"
+  WriteRegStr ${ROOT} "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "DisplayVersion" "@asc_version@"
+  WriteRegStr ${ROOT} "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "InstallLocation" "$INSTDIR"
+  WriteRegStr ${ROOT} "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "UninstallString" '"$INSTDIR\uninstall.exe"'
+  WriteRegStr ${ROOT} "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "URLInfoAbout" "https://www.asc-hq.org"
+  WriteRegDWORD ${ROOT} "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "NoModify" 1
+  WriteRegDWORD ${ROOT} "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "NoRepair" 1
+  WriteUninstaller "$INSTDIR\uninstall.exe"
+
+  CreateDirectory "$SMPROGRAMS\Advanced Strategic Command"
+  CreateShortCut "$SMPROGRAMS\Advanced Strategic Command\Advanced Strategic Command.lnk" "$INSTDIR\ASC2.exe"
+  CreateShortCut "$SMPROGRAMS\Advanced Strategic Command\Map Editor.lnk" "$INSTDIR\mapeditor2.exe"
+  WriteINIStr "$SMPROGRAMS\Advanced Strategic Command\ASC Website.url" "InternetShortcut" "URL" "https://www.asc-hq.org/"
+  WriteINIStr "$SMPROGRAMS\Advanced Strategic Command\ASC Forum.url" "InternetShortcut" "URL" "http://battle-planet.de/pbp/board/index.php"
+  WriteINIStr "$SMPROGRAMS\Advanced Strategic Command\More Maps.url" "InternetShortcut" "URL" "http://battle-planet.de/pbp/board/viewforum.php?f=23"
+
+  ReadRegStr $1 ${ROOT} "Software\Classes\.ascpbm" ""
+  ${If} $1 == ""
+    WriteRegStr ${ROOT} "Software\Classes\.ascpbm" "backup_val" ""
+  ${ElseIf} $1 != "AdvancedStrategicCommand.PBEMfile"
+    WriteRegStr ${ROOT} "Software\Classes\.ascpbm" "backup_val" "$1"
+  ${EndIf}
+  WriteRegStr ${ROOT} "Software\Classes\.ascpbm" "" "AdvancedStrategicCommand.PBEMfile"
+  ReadRegStr $0 ${ROOT} "Software\Classes\AdvancedStrategicCommand.PBEMfile" ""
+  ${If} $0 == ""
+    WriteRegStr ${ROOT} "Software\Classes\AdvancedStrategicCommand.PBEMfile" "" "ASC Mail Game"
+    WriteRegStr ${ROOT} "Software\Classes\AdvancedStrategicCommand.PBEMfile\shell" "" "open"
+    WriteRegStr ${ROOT} "Software\Classes\AdvancedStrategicCommand.PBEMfile\DefaultIcon" "" "$INSTDIR\ASC2.exe,0"
+  ${EndIf}
+  WriteRegStr ${ROOT} "Software\Classes\AdvancedStrategicCommand.PBEMfile\shell\open\command" "" '"$INSTDIR\ASC2.exe" -l "%1"'
+!macroend
+
+!macro DeleteASCRegistration ROOT
+  DeleteRegKey ${ROOT} "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command"
+  DeleteRegValue ${ROOT} "Software\Advanced Strategic Command" "Orig_Install_Dir"
+  DeleteRegKey /ifempty ${ROOT} "Software\Advanced Strategic Command"
+
+  ReadRegStr $1 ${ROOT} "Software\Classes\.ascpbm" ""
+  ${If} $1 == "AdvancedStrategicCommand.PBEMfile"
+    ReadRegStr $1 ${ROOT} "Software\Classes\.ascpbm" "backup_val"
+    ${If} $1 == ""
+      DeleteRegKey ${ROOT} "Software\Classes\.ascpbm"
+    ${Else}
+      WriteRegStr ${ROOT} "Software\Classes\.ascpbm" "" "$1"
+      DeleteRegValue ${ROOT} "Software\Classes\.ascpbm" "backup_val"
+    ${EndIf}
+    DeleteRegKey ${ROOT} "Software\Classes\AdvancedStrategicCommand.PBEMfile"
+  ${EndIf}
+!macroend
 
 Section "ASC main program (required)" Main
   SectionIn RO
@@ -69,11 +131,13 @@ Section "Tools"
 SectionEnd
 
 Section "Uninstall"
-  SetShellVarContext all
-
-  DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command"
-  DeleteRegValue HKLM "Software\Advanced Strategic Command" "Orig_Install_Dir"
-  DeleteRegKey /ifempty HKLM "Software\Advanced Strategic Command"
+  ${If} $InstallMode == "AllUsers"
+    SetShellVarContext all
+    !insertmacro DeleteASCRegistration HKLM
+  ${Else}
+    SetShellVarContext current
+    !insertmacro DeleteASCRegistration HKCU
+  ${EndIf}
 
   Delete "$INSTDIR\ASC2.exe"
   Delete "$INSTDIR\mapeditor2.exe"
@@ -93,12 +157,12 @@ Section "Uninstall"
   Delete "$INSTDIR\music\*.mp3"
   Delete "$INSTDIR\uninstall.exe"
 
-  SetShellVarContext current
-  Delete "$DOCUMENTS\ASC\ASC2.cache"
-  Delete "$DOCUMENTS\ASC\progress.dat"
-  RMDir "$DOCUMENTS\ASC"
+  ${If} $InstallMode == "CurrentUser"
+    Delete "$DOCUMENTS\ASC\ASC2.cache"
+    Delete "$DOCUMENTS\ASC\progress.dat"
+    RMDir "$DOCUMENTS\ASC"
+  ${EndIf}
 
-  SetShellVarContext all
   Delete "$SMPROGRAMS\Advanced Strategic Command\Advanced Strategic Command.lnk"
   Delete "$SMPROGRAMS\Advanced Strategic Command\Map Editor.lnk"
   Delete "$SMPROGRAMS\Advanced Strategic Command\ASC Website.url"
@@ -109,20 +173,6 @@ Section "Uninstall"
   RMDir "$INSTDIR\music"
   RMDir "$INSTDIR\tools"
   RMDir "$INSTDIR"
-
-  !define Index "Line${__LINE__}"
-  ReadRegStr $1 HKCR ".ascpbm" ""
-  ${If} $1 == "AdvancedStrategicCommand.PBEMfile"
-    ReadRegStr $1 HKCR ".ascpbm" "backup_val"
-    ${If} $1 == ""
-      DeleteRegKey HKCR ".ascpbm"
-    ${Else}
-      WriteRegStr HKCR ".ascpbm" "" "$1"
-      DeleteRegValue HKCR ".ascpbm" "backup_val"
-    ${EndIf}
-    DeleteRegKey HKCR "AdvancedStrategicCommand.PBEMfile"
-  ${EndIf}
-  !undef Index
 SectionEnd
 
 Function registerASC
@@ -131,46 +181,137 @@ Function registerASC
   ${If} $0 == ${SF_SELECTED}
     MessageBox MB_OK "USB Mode selected; ASC will not be registered in Windows."
   ${Else}
-    WriteRegStr HKLM "Software\Advanced Strategic Command" "Orig_Install_Dir" "$INSTDIR"
-
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "DisplayName" "Advanced Strategic Command @asc_version@"
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "DisplayIcon" "$INSTDIR\ASC2.exe"
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "Publisher" "ASC-HQ"
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "DisplayVersion" "@asc_version@"
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "InstallLocation" "$INSTDIR"
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "UninstallString" '"$INSTDIR\uninstall.exe"'
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "URLInfoAbout" "https://www.asc-hq.org"
-    WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "NoModify" 1
-    WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Advanced Strategic Command" "NoRepair" 1
-    WriteUninstaller "$INSTDIR\uninstall.exe"
-
-    SetShellVarContext all
-    CreateDirectory "$SMPROGRAMS\Advanced Strategic Command"
-    CreateShortCut "$SMPROGRAMS\Advanced Strategic Command\Advanced Strategic Command.lnk" "$INSTDIR\ASC2.exe"
-    CreateShortCut "$SMPROGRAMS\Advanced Strategic Command\Map Editor.lnk" "$INSTDIR\mapeditor2.exe"
-    WriteINIStr "$SMPROGRAMS\Advanced Strategic Command\ASC Website.url" "InternetShortcut" "URL" "https://www.asc-hq.org/"
-    WriteINIStr "$SMPROGRAMS\Advanced Strategic Command\ASC Forum.url" "InternetShortcut" "URL" "http://battle-planet.de/pbp/board/index.php"
-    WriteINIStr "$SMPROGRAMS\Advanced Strategic Command\More Maps.url" "InternetShortcut" "URL" "http://battle-planet.de/pbp/board/viewforum.php?f=23"
-
-    ReadRegStr $1 HKCR ".ascpbm" ""
-    ${If} $1 == ""
-      WriteRegStr HKCR ".ascpbm" "backup_val" ""
-    ${ElseIf} $1 != "AdvancedStrategicCommand.PBEMfile"
-      WriteRegStr HKCR ".ascpbm" "backup_val" "$1"
+    ${If} $InstallMode == "AllUsers"
+      SetShellVarContext all
+      !insertmacro WriteASCRegistration HKLM
+    ${Else}
+      SetShellVarContext current
+      !insertmacro WriteASCRegistration HKCU
     ${EndIf}
-    WriteRegStr HKCR ".ascpbm" "" "AdvancedStrategicCommand.PBEMfile"
-    ReadRegStr $0 HKCR "AdvancedStrategicCommand.PBEMfile" ""
-    ${If} $0 == ""
-      WriteRegStr HKCR "AdvancedStrategicCommand.PBEMfile" "" "ASC Mail Game"
-      WriteRegStr HKCR "AdvancedStrategicCommand.PBEMfile\shell" "" "open"
-      WriteRegStr HKCR "AdvancedStrategicCommand.PBEMfile\DefaultIcon" "" "$INSTDIR\ASC2.exe,0"
-    ${EndIf}
-    WriteRegStr HKCR "AdvancedStrategicCommand.PBEMfile\shell\open\command" "" '"$INSTDIR\ASC2.exe" -l "%1"'
   ${EndIf}
 FunctionEnd
 
+Function CheckElevated
+  ClearErrors
+  WriteRegStr HKLM "Software\ASCInstallerElevationCheck" "Probe" "1"
+  IfErrors check_elevated_done
+  DeleteRegKey HKLM "Software\ASCInstallerElevationCheck"
+  ClearErrors
+check_elevated_done:
+FunctionEnd
+
+Function InstallModePage
+  ${If} $InstallMode == "AllUsers"
+    Abort
+  ${EndIf}
+
+  nsDialogs::Create 1018
+  Pop $ModeDialog
+  ${If} $ModeDialog == error
+    Abort
+  ${EndIf}
+
+  ${NSD_CreateLabel} 0 0 100% 28u "Choose who can use this installation:"
+  Pop $0
+  ${NSD_CreateRadioButton} 10u 34u 100% 12u "Only for me (no administrator approval needed)"
+  Pop $CurrentUserRadio
+  ${NSD_CreateRadioButton} 10u 56u 100% 12u "For all users (administrator approval required)"
+  Pop $AllUsersRadio
+  SendMessage $CurrentUserRadio ${BM_SETCHECK} ${BST_CHECKED} 0
+  nsDialogs::Show
+FunctionEnd
+
+Function InstallModePageLeave
+  SendMessage $AllUsersRadio ${BM_GETCHECK} 0 0 $0
+  ${If} $0 == ${BST_CHECKED}
+    ClearErrors
+    ExecShell "runas" "$EXEPATH" "/ASCAllUsers"
+    IfErrors install_mode_user
+    Quit
+  ${EndIf}
+
+install_mode_user:
+  StrCpy $InstallMode "CurrentUser"
+  SetShellVarContext current
+  StrCpy $INSTDIR "$LOCALAPPDATA\Programs\ASC"
+  ReadRegStr $1 HKCU "Software\Advanced Strategic Command" "Orig_Install_Dir"
+  StrCmp $1 "" +2
+  StrCpy $INSTDIR $1
+FunctionEnd
+
 Function .onInit
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/ASCAllUsers" $R1
+  IfErrors init_current_user
+
+  Call CheckElevated
+  IfErrors init_invalid_all_users
+  StrCpy $InstallMode "AllUsers"
   SetShellVarContext all
+  StrCpy $INSTDIR "$PROGRAMFILES\ASC"
+  ReadRegStr $1 HKLM "Software\Advanced Strategic Command" "Orig_Install_Dir"
+  StrCmp $1 "" init_done
+  StrCpy $INSTDIR $1
+  Goto init_done
+
+init_invalid_all_users:
+  MessageBox MB_OK|MB_ICONSTOP "The all-users installer must be started with administrator approval."
+  Quit
+
+init_current_user:
+  StrCpy $InstallMode "CurrentUser"
+  SetShellVarContext current
+  StrCpy $INSTDIR "$LOCALAPPDATA\Programs\ASC"
+  ReadRegStr $1 HKCU "Software\Advanced Strategic Command" "Orig_Install_Dir"
+  StrCmp $1 "" init_done
+  StrCpy $INSTDIR $1
+
+init_done:
+FunctionEnd
+
+Function un.onInit
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/ASCUninstallAllUsers" $R1
+  IfErrors un_detect_install_mode
+
+  Call un.CheckElevated
+  IfErrors un_invalid_all_users
+  StrCpy $InstallMode "AllUsers"
+  SetShellVarContext all
+  Goto un_init_done
+
+un_detect_install_mode:
+  ReadRegStr $R0 HKLM "Software\Advanced Strategic Command" "Orig_Install_Dir"
+  StrCmp $R0 $EXEDIR 0 un_current_user
+  ClearErrors
+  ExecShell "runas" "$EXEPATH" "/ASCUninstallAllUsers"
+  IfErrors un_elevation_cancelled
+  Quit
+
+un_elevation_cancelled:
+  MessageBox MB_OK|MB_ICONINFORMATION "Administrator approval is required to uninstall the all-users installation."
+  Abort
+
+un_invalid_all_users:
+  MessageBox MB_OK|MB_ICONSTOP "The all-users uninstaller must be started with administrator approval."
+  Abort
+
+un_current_user:
+  StrCpy $InstallMode "CurrentUser"
+  SetShellVarContext current
+
+un_init_done:
+FunctionEnd
+
+Function un.CheckElevated
+  ClearErrors
+  WriteRegStr HKLM "Software\ASCInstallerElevationCheck" "Probe" "1"
+  IfErrors un_check_elevated_done
+  DeleteRegKey HKLM "Software\ASCInstallerElevationCheck"
+  ClearErrors
+un_check_elevated_done:
 FunctionEnd
 
 Function .onInstSuccess
