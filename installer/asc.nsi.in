@@ -13,6 +13,8 @@ SetCompressor /SOLID lzma
 !include "FileFunc.nsh"
 !include "nsDialogs.nsh"
 
+ReserveFile /plugin nsDialogs.dll
+
 Var InstallMode
 Var ModeDialog
 Var CurrentUserRadio
