@@ -47,13 +47,10 @@ Straight forward:
 
 ### Windows
 
-Total pain in the a**
+Uses cmake:
 
-check this [short description](doc/compile-win32.md)
+    cmake --preset windows
 
-Building the Windows installer requires NSIS and `curl`. The installer build
-downloads missing music tracks into `installer/music` and bundles them for
-offline installation. Existing tracks are reused.
 
 ### Archive utilities
 
