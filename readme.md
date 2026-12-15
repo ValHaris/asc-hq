@@ -49,8 +49,7 @@ Straight forward:
 
 Uses cmake:
 
-    cmake --preset windows
-
+    cmake --preset windows -DBUILD_TESTING=OFF
 
 ### Archive utilities
 
