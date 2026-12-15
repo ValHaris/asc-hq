@@ -1528,7 +1528,7 @@ int gamethread ( GameThreadParams* gtp )
             mtl = None;
          } else {
             mainScreenWidget->Show();
-            showTipDialog(getScalingExplanation(gtp->srs.getScale(), gtp->srs.isFullscreen()), "scaling");
+            // showTipDialog(getScalingExplanation(gtp->srs.getScale(), gtp->srs.isFullscreen()), "scaling");
             startupScreen.reset();
             
             if ( actmap->actplayer == -1 ) {
