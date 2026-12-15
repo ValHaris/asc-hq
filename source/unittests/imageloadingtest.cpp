@@ -51,12 +51,16 @@ void testTerrain() {
 
    Surface s2 = loadASCFieldImage("texture-11.png pfuetze-1a.png", &imagePrepper);
    validateFieldShape(s2);
+#ifdef DEBUGGRAPHICS
    writePNG("pfuetze.png", s2);
+#endif
 
    if ( exist ( "pfuetze-1a_tr.png" )) {
       Surface s3 = loadASCFieldImage("texture-11.png pfuetze-1a_tr.png", &imagePrepper);
       validateFieldShape(s3);
+#ifdef DEBUGGRAPHICS
       writePNG("pfuetze_tr.png", s3);
+#endif
    }
 }
 
@@ -80,8 +84,10 @@ void testTerrain() {
     wedge0->paint(player0, SPoint(0,0), false, 0);
     wedge2->paint(player2, SPoint(0,0), false, 0);
 
+#ifdef DEBUGGRAPHICS
     writePNG("redwedge.png", player0);
     writePNG("yellowwedge.png", player2);
+#endif
 
     int difference = 0;
     for ( int x = 0; x < fieldsizex; x++)
@@ -124,7 +130,9 @@ void testTerrain() {
     pair<int,int> cobra_pixels = validateFieldShape(vehicle, true);
     assertOrThrow(cobra_pixels.first > 0);
 
+#ifdef DEBUGGRAPHICS
     writePNG("cobra.png", vehicle);
+#endif
 
  }
 
